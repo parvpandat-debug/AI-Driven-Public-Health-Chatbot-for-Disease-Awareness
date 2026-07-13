@@ -39,7 +39,7 @@
 
 1.  **Clone the repository:**
     ```bash
-    git clone [https://github.com/parvpandat-debug/health-ai.git](https://github.com/parvpandat-debug/health-ai.git)
+    git clone https://github.com/parvpandat-debug/health-ai.git
     ```
 2.  **Navigate to the project directory:**
     ```bash
