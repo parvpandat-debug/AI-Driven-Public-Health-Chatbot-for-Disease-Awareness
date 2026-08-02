@@ -41,7 +41,7 @@ export default function MarkdownRenderer({ content }: Props) {
       }
       elements.push(
         <ul key={key++} className="space-y-1 my-1.5 ml-1">
-          {listItems.map((item, idx) => (
+          {(listItems ?? []).map((item, idx) => (
             <li key={idx} className="flex items-start gap-2 text-sm text-slate-700 leading-relaxed">
               <span className="text-teal-500 mt-1.5 shrink-0 w-1.5 h-1.5 rounded-full bg-teal-400 block"></span>
               <span dangerouslySetInnerHTML={{ __html: parseInline(item) }} />
@@ -67,7 +67,7 @@ export default function MarkdownRenderer({ content }: Props) {
         </ol>
       );
       continue;
-    } else if (line.trim() === '') {
+    } else if (line.trim().length === 0) {
       // skip empty lines (handled by spacing)
     } else {
       elements.push(
