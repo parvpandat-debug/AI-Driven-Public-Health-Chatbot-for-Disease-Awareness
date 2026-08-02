@@ -67,7 +67,7 @@ export default function MarkdownRenderer({ content }: Props) {
         </ol>
       );
       continue;
-    } else if (line.trim() === '') {
+    } else if (line.trim().length === 0) {
       // skip empty lines (handled by spacing)
     } else {
       elements.push(
