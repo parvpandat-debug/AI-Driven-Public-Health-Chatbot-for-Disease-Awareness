@@ -33,8 +33,17 @@ function loadDotEnv() {
 loadDotEnv();
 
 const port = Number(process.env.PORT || 8787);
-const apiKey = process.env.XAI_API_KEY || process.env.VITE_XAI_API_KEY;
-const defaultModel = process.env.XAI_MODEL || process.env.VITE_XAI_MODEL || 'gemini-3-flash-preview';
+const apiKey =
+  process.env.VITE_GEMINI_API_KEY ||
+  process.env.GEMINI_API_KEY ||
+  process.env.VITE_XAI_API_KEY ||
+  process.env.XAI_API_KEY;
+const defaultModel =
+  process.env.VITE_GEMINI_MODEL ||
+  process.env.GEMINI_MODEL ||
+  process.env.VITE_XAI_MODEL ||
+  process.env.XAI_MODEL ||
+  'gemini-2.5-flash';
 
 function sendJson(res, statusCode, payload) {
   res.writeHead(statusCode, {

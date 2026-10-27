@@ -24,7 +24,7 @@
 * **Frontend:** React (Vite)
 * **Styling:** Tailwind CSS
 * **Icons:** Lucide React
-* **AI Integration:** xAI Grok via Vite dev-server proxy
+* **AI Integration:** Google Gemini API via Vite dev-server proxy
 * **Deployment:** Vercel
 
 ---
@@ -39,7 +39,7 @@
 
 1.  **Clone the repository:**
     ```bash
-    git clone [https://github.com/parvpandat-debug/health-ai.git](https://github.com/parvpandat-debug/health-ai.git)
+    git clone https://github.com/parvpandat-debug/health-ai.git
     ```
 2.  **Navigate to the project directory:**
     ```bash
@@ -49,9 +49,11 @@
     ```bash
     npm install
     ```
-4.  **Create a `.env` file in the project root:**
+4.  **Configure `.env` file in the project root:**
+    Add your Gemini API key (from [Google AI Studio](https://aistudio.google.com/app/apikey)):
     ```bash
-    XAI_API_KEY=your_xai_api_key_here
+    VITE_GEMINI_API_KEY=your_gemini_api_key_here
+    GEMINI_API_KEY=your_gemini_api_key_here
     ```
 5.  **Start the development server:**
     ```bash

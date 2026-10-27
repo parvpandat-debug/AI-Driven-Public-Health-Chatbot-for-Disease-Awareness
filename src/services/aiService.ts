@@ -1,11 +1,27 @@
-import { knowledgeBase, greetingResponses, fallbackResponse } from '../data/knowledgeBase';
-import { KnowledgeEntry } from '../types';
+import { knowledgeBase } from '../data/knowledgeBase';
+import { KnowledgeEntry, Language } from '../types';
+import { translations } from '../i18n/translations';
 
-const GREETING_PATTERNS = /^(hi|hello|hey|good morning|good afternoon|good evening|howdy|greetings|what can you do|help me|start|begin)/i;
-const SYMPTOM_CHECK_PATTERNS = /symptoms?|signs?|what are|tell me about|information on|explain|describe|overview/i;
-const PREVENTION_PATTERNS = /prevent|avoid|protect|reduce risk|stop|ward off|stay healthy/i;
-const TREATMENT_PATTERNS = /treat|cure|remedy|medicine|medication|drug|therapy|manage|relief|help with/i;
-const WHEN_SEEK_PATTERNS = /when.*doctor|should i see|emergency|urgent|go to hospital|call 911|seek help|serious/i;
+const PURE_GREETING_PATTERN =
+  /^(hi|hello|hey|good morning|good afternoon|good evening|howdy|greetings|start|begin|what can you do\??|help|नमस्ते|வணக்கம்|నమస్కారం)[\s!.,?]*$/i;
+const SYMPTOM_CHECK_PATTERNS = /symptoms?|signs?|what are|tell me about|information on|explain|describe|overview|लक्षण|அறிகுறிகள்|లక్షణాలు/i;
+const PREVENTION_PATTERNS = /prevent|avoid|protect|reduce risk|stop|ward off|stay healthy|बचाव|रोकथाम|தடுப்பு|నివారణ/i;
+const TREATMENT_PATTERNS = /treat|cure|remedy|medicine|medication|drug|therapy|manage|relief|help with|उपचार|दवा|சிகிச்சை|చికిత్స/i;
+const WHEN_SEEK_PATTERNS = /when.*doctor|should i see|emergency|urgent|go to hospital|call 911|call 112|seek help|serious|डॉक्टर|மருத்துவர்|వైద్యుడు/i;
+
+export function isGeminiConfigured(): boolean {
+  const apiKey =
+    import.meta.env.VITE_GEMINI_API_KEY ||
+    import.meta.env.VITE_XAI_API_KEY ||
+    '';
+  return Boolean(
+    apiKey &&
+    apiKey !== 'YOUR_GEMINI_API_KEY' &&
+    apiKey !== 'YOUR_API_KEY' &&
+    !apiKey.includes('PASTE_YOUR') &&
+    !apiKey.includes('...')
+  );
+}
 
 function scoreEntry(entry: KnowledgeEntry, query: string): number {
   const lowerQuery = query.toLowerCase();
@@ -19,7 +35,7 @@ function scoreEntry(entry: KnowledgeEntry, query: string): number {
   return score;
 }
 
-function buildResponse(entry: KnowledgeEntry, query: string): string {
+function buildResponse(entry: KnowledgeEntry, query: string, language: Language = 'en'): string {
   const lines: string[] = [];
   lines.push(`## ${entry.topic}`);
   lines.push('');
@@ -34,150 +50,186 @@ function buildResponse(entry: KnowledgeEntry, query: string): string {
   const showAll = !wantsPrevention && !wantsTreatment && !wantsWhen;
 
   if ((wantsSymptoms || showAll) && entry.symptoms) {
-    lines.push('**Common Symptoms:**');
+    lines.push('**Common Symptoms / प्रमुख लक्षण:**');
     entry.symptoms.forEach(s => lines.push(`- ${s}`));
     lines.push('');
   }
 
   if ((wantsPrevention || showAll) && entry.prevention) {
-    lines.push('**Prevention Strategies:**');
+    lines.push('**Prevention Strategies / रोकथाम के उपाय:**');
     entry.prevention.forEach(p => lines.push(`- ${p}`));
     lines.push('');
   }
 
   if ((wantsTreatment || showAll) && entry.treatment) {
-    lines.push('**Treatment & Management:**');
+    lines.push('**Treatment & Management / उपचार एवं देखभाल:**');
     entry.treatment.forEach(t => lines.push(`- ${t}`));
     lines.push('');
   }
 
   if ((wantsWhen || showAll) && entry.whenToSeek) {
-    lines.push('**When to Seek Medical Help:**');
+    lines.push('**When to Seek Medical Help / डॉक्टर से कब मिलें:**');
     lines.push(entry.whenToSeek);
     lines.push('');
   }
 
   if (entry.facts && showAll) {
-    lines.push('**Key Facts:**');
+    lines.push('**Key Facts / मुख्य तथ्य:**');
     entry.facts.forEach(f => lines.push(`- ${f}`));
     lines.push('');
   }
 
   lines.push('---');
-  lines.push('*This information is for general educational purposes. Please consult a qualified healthcare provider for personalized medical advice.*');
+  lines.push(`*${translations[language].medicalDisclaimerText}*`);
 
   return lines.join('\n');
 }
 
-export async function getAIResponse(query: string): Promise<string> {
-  if (GREETING_PATTERNS.test(query.trim())) {
-    return greetingResponses[Math.floor(Math.random() * greetingResponses.length)];
+export async function getAIResponse(query: string, language: Language = 'en'): Promise<string> {
+  const trimmed = query.trim();
+
+  // If query is just a greeting, provide the localized greeting
+  if (PURE_GREETING_PATTERN.test(trimmed)) {
+    return translations[language].welcomeGreeting;
   }
 
   try {
-    const xaiResponse = await fetchGrokResponse(query);
-    if (xaiResponse) return xaiResponse;
-  } catch {
-    // fall through to local knowledge base
+    const geminiResponse = await fetchGeminiResponse(trimmed, language);
+    if (geminiResponse) return geminiResponse;
+  } catch (err) {
+    console.warn('[Gemini] Multilingual query failed, falling back to local KB:', err);
   }
 
-  return getLocalResponse(query);
+  return getLocalResponse(trimmed, language);
 }
 
-async function fetchGrokResponse(query: string): Promise<string | null> {
-  const model = import.meta.env.VITE_XAI_MODEL || 'gemini-2.5-flash';
+export async function fetchGeminiResponse(query: string, language: Language = 'en'): Promise<string | null> {
+  const apiKey =
+    import.meta.env.VITE_GEMINI_API_KEY ||
+    import.meta.env.VITE_XAI_API_KEY ||
+    '';
+
+  if (!isGeminiConfigured()) {
+    console.info('[Gemini] No active API key found in .env; falling back to local knowledge base.');
+    return null;
+  }
+
+  const configuredModel =
+    import.meta.env.VITE_GEMINI_MODEL ||
+    import.meta.env.VITE_XAI_MODEL ||
+    'gemini-2.5-flash';
+
+  const languageInstructions: Record<Language, string> = {
+    en: 'Respond in clear, accessible English.',
+    hi: 'You MUST respond in natural, empathetic Hindi (हिन्दी) using Devanagari script. Keep medical terms simple and culturally appropriate. You may add common English medical terms in parentheses.',
+    ta: 'You MUST respond in natural, empathetic Tamil (தமிழ்) using Tamil script. Keep explanations simple, clear, and culturally appropriate. You may add common English medical terms in parentheses.',
+    te: 'You MUST respond in natural, empathetic Telugu (తెలుగు) using Telugu script. Keep explanations simple, clear, and culturally appropriate. You may add common English medical terms in parentheses.',
+  };
 
   const systemPrompt = [
-    'You are Health Shield AI, a public health assistant focused on practical health measures.',
+    'You are Health Shield AI, a public health assistant focused on practical health measures and disease awareness.',
+    `User preferred language: ${language.toUpperCase()}. ${languageInstructions[language]}`,
     'Answer the user fully and directly in one response. Do not stop mid-explanation.',
-    'Give accurate guidance about symptoms, prevention, self-care, treatment, and when to seek medical help.',
-    'If the user asks about a disease or symptom, explain it in simple terms, then provide a complete response with clear sections or bullet points.',
-    'Use markdown if helpful, but keep the answer complete and not overly brief.',
-    'Always include a brief reminder that the information is general education, not a substitute for professional medical advice.',
+    'Give accurate guidance about symptoms, prevention, self-care, treatment, and when to seek urgent medical help.',
+    'If the user asks about a disease, symptom, or hospital, explain it in simple terms with clear sections and bullet points.',
+    'Always include a brief disclaimer that this is general education, not a substitute for professional medical advice, and in emergencies they should contact 112 / 108 immediately.',
   ].join(' ');
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 8000);
-
-  // Check if running locally or deployed on Vercel production
   const isLocal = import.meta.env.DEV;
-
-  // Use the local proxy if dev environment; connect straight to Google endpoint if production
-  // Note: We removed the inline URL `?key=` query param here since the OpenAI compatibility layer expects the Authorization header instead
   const API_URL = isLocal
     ? '/api/gemini/v1beta/openai/chat/completions'
     : 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions';
 
-  try {
-    console.log('[Gemini] Fetching with model:', model);
-    const response = await fetch(API_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        // Pass the API key using standard OpenAI Bearer format for both environments
-        'Authorization': `Bearer ${import.meta.env.VITE_XAI_API_KEY}`
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: query },
-        ],
-        temperature: 0.2,
-        max_tokens: 900,
-      }),
-      signal: controller.signal,
-    });
-
-    clearTimeout(timeout);
-    console.log('[Gemini] Response status:', response.status, response.ok);
-
-    if (!response.ok) {
-      const errData = await response.json().catch(() => ({}));
-      console.log('[Gemini] Error response:', errData);
-      return null;
-    }
-
-    const data = await response.json();
-    const messageContent = data?.choices?.[0]?.message?.content;
-    const text = Array.isArray(messageContent)
-      ? messageContent
-          .map(part => (typeof part === 'string' ? part : part?.text || ''))
-          .join('')
-          .trim()
-      : typeof messageContent === 'string'
-        ? messageContent.trim()
-        : '';
-
-    if (text && text.length > 20) {
-      return `${text}\n\n---\n*This information is for general educational purposes. Please consult a qualified healthcare provider for personalized medical advice.*`;
-    }
-    return null;
-  } catch (error) {
-    clearTimeout(timeout);
-    return null;
+  const modelsToTry = [configuredModel];
+  if (configuredModel !== 'gemini-2.5-flash') {
+    modelsToTry.push('gemini-2.5-flash');
   }
+
+  for (const model of modelsToTry) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 12000);
+
+    try {
+      console.log(`[Gemini] Querying [${language.toUpperCase()}] with model:`, model);
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: query },
+          ],
+          temperature: 0.2,
+          max_tokens: 1000,
+        }),
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeout);
+      console.log(`[Gemini] Response for ${model}:`, response.status, response.ok);
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        console.warn(`[Gemini] Error with model ${model}:`, errData);
+
+        if ((response.status === 503 || response.status === 404) && model !== modelsToTry[modelsToTry.length - 1]) {
+          console.warn(`[Gemini] Model ${model} returned ${response.status}. Retrying with fallback model...`);
+          continue;
+        }
+        return null;
+      }
+
+      const data = await response.json();
+      const messageContent = data?.choices?.[0]?.message?.content;
+      const text = Array.isArray(messageContent)
+        ? messageContent
+            .map(part => (typeof part === 'string' ? part : part?.text || ''))
+            .join('')
+            .trim()
+        : typeof messageContent === 'string'
+          ? messageContent.trim()
+          : '';
+
+      if (text && text.length > 20) {
+        return `${text}\n\n---\n*${translations[language].medicalDisclaimerText}*`;
+      }
+      return null;
+    } catch (error) {
+      clearTimeout(timeout);
+      console.warn(`[Gemini] Network error with model ${model}:`, error);
+    }
+  }
+
+  return null;
 }
 
-function getLocalResponse(query: string): string {
+// Backward-compatible alias
+export const fetchGrokResponse = fetchGeminiResponse;
+
+function getLocalResponse(query: string, language: Language = 'en'): string {
   const scored = knowledgeBase
     .map(entry => ({ entry, score: scoreEntry(entry, query) }))
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score);
 
-  if (scored.length === 0) return fallbackResponse;
+  if (scored.length === 0) {
+    return translations[language].welcomeGreeting;
+  }
 
   if (scored.length > 1 && scored[0].score === scored[1].score) {
     const lines: string[] = [];
-    lines.push(`I found information on multiple related topics. Here's a summary:\n`);
+    lines.push(`I found information on related topics:\n`);
     scored.slice(0, 2).forEach(({ entry }) => {
       lines.push(`## ${entry.topic}`);
       lines.push(entry.overview);
       lines.push('');
     });
-    lines.push('Would you like more detailed information on any of these topics?');
     return lines.join('\n');
   }
 
-  return buildResponse(scored[0].entry, query);
+  return buildResponse(scored[0].entry, query, language);
 }

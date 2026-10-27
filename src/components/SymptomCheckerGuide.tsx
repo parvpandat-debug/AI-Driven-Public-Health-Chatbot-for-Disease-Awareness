@@ -1,53 +1,54 @@
 import { Stethoscope, ChevronRight } from 'lucide-react';
-
-const quickSymptoms = [
-  { label: 'Fever & Chills', prompt: 'I have fever and chills. What could it be and what should I do?' },
-  { label: 'Chest Pain', prompt: 'I am experiencing chest pain. What are the possible causes and when should I seek help?' },
-  { label: 'Shortness of Breath', prompt: 'I have shortness of breath. What could cause this?' },
-  { label: 'Persistent Fatigue', prompt: 'I have been extremely tired for weeks. What conditions could cause persistent fatigue?' },
-  { label: 'Headache', prompt: 'I have a severe headache. What are possible causes and when is it serious?' },
-  { label: 'High Blood Sugar Signs', prompt: 'What are the symptoms of high blood sugar and diabetes?' },
-];
+import { Language } from '../types';
+import { translations } from '../i18n/translations';
 
 interface Props {
+  language: Language;
   onSelect: (prompt: string) => void;
   onDismiss: () => void;
 }
 
-export default function SymptomCheckerGuide({ onSelect, onDismiss }: Props) {
+export default function SymptomCheckerGuide({ language, onSelect, onDismiss }: Props) {
+  const t = translations[language];
+
   return (
-    <div className="mx-4 my-3 bg-gradient-to-br from-teal-50 to-sky-50 border border-teal-100 rounded-2xl p-4">
-      <div className="flex items-center gap-2 mb-3">
-        <div className="w-8 h-8 bg-teal-600 rounded-lg flex items-center justify-center">
+    <div className="mx-4 my-3 bg-gradient-to-br from-teal-50 via-sky-50 to-emerald-50 border border-teal-100/80 rounded-2xl p-4 shadow-sm">
+      <div className="flex items-center gap-2.5 mb-3">
+        <div className="w-8 h-8 bg-teal-600 rounded-xl flex items-center justify-center shadow-sm">
           <Stethoscope size={16} className="text-white" />
         </div>
         <div>
-          <h3 className="text-sm font-semibold text-teal-900">Symptom Checker</h3>
-          <p className="text-xs text-teal-600">Select a symptom or type your own question below</p>
+          <h3 className="text-sm font-bold text-teal-900">{t.symptomGuideTitle}</h3>
+          <p className="text-xs text-teal-700">{t.symptomGuideSubtitle}</p>
         </div>
         <button
           onClick={onDismiss}
-          className="ml-auto text-xs text-slate-400 hover:text-slate-600 transition-colors"
+          className="ml-auto text-xs text-slate-400 hover:text-slate-600 font-medium px-2 py-1 rounded-lg hover:bg-white/60 transition-colors"
         >
-          Dismiss
+          {t.symptomGuideDismiss}
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        {quickSymptoms.map((item) => (
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        {t.quickSymptoms.map(item => (
           <button
             key={item.label}
-            onClick={() => { onSelect(item.prompt); onDismiss(); }}
-            className="flex items-center justify-between gap-1 px-3 py-2 bg-white rounded-xl border border-teal-100 hover:border-teal-300 hover:bg-teal-50 transition-all text-left group"
+            onClick={() => {
+              onSelect(item.prompt);
+              onDismiss();
+            }}
+            className="flex items-center justify-between gap-1 px-3 py-2 bg-white rounded-xl border border-teal-100 hover:border-teal-300 hover:bg-teal-50/50 hover:shadow-xs transition-all text-left group"
           >
-            <span className="text-xs font-medium text-slate-700 group-hover:text-teal-800">{item.label}</span>
-            <ChevronRight size={12} className="text-slate-300 group-hover:text-teal-500 shrink-0" />
+            <span className="text-xs font-medium text-slate-700 group-hover:text-teal-900 leading-snug">
+              {item.label}
+            </span>
+            <ChevronRight size={13} className="text-slate-300 group-hover:text-teal-600 shrink-0" />
           </button>
         ))}
       </div>
 
-      <p className="text-xs text-slate-400 mt-3 text-center">
-        This checker provides general guidance only. Always see a doctor for diagnosis.
+      <p className="text-[11px] text-slate-400 mt-2.5 text-center">
+        {t.symptomGuideFooter}
       </p>
     </div>
   );

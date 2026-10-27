@@ -1,35 +1,61 @@
 import { useRef, useEffect, useState } from 'react';
-import { Send, Stethoscope, RotateCcw, ShieldPlus } from 'lucide-react';
-import { Message } from '../types';
+import { Send, Stethoscope, RotateCcw, ShieldPlus, MapPin } from 'lucide-react';
+import { Message, Language } from '../types';
 import MessageBubble from './MessageBubble';
 import TypingIndicator from './TypingIndicator';
 import SymptomCheckerGuide from './SymptomCheckerGuide';
-import { getAIResponse } from '../services/aiService';
-import { greetingResponses } from '../data/knowledgeBase';
+import { getAIResponse, isGeminiConfigured } from '../services/aiService';
+import { translations } from '../i18n/translations';
 
 function generateId(): string {
   return Math.random().toString(36).slice(2, 11);
 }
 
-const INITIAL_MESSAGE: Message = {
-  id: 'init',
-  role: 'assistant',
-  content: greetingResponses[0],
-  timestamp: new Date(),
-};
-
 interface Props {
+  language: Language;
   pendingPrompt: string | null;
   onPromptConsumed: () => void;
+  onOpenHospitals: () => void;
 }
 
-export default function ChatWindow({ pendingPrompt, onPromptConsumed }: Props) {
-  const [messages, setMessages] = useState<Message[]>([INITIAL_MESSAGE]);
+export default function ChatWindow({
+  language,
+  pendingPrompt,
+  onPromptConsumed,
+  onOpenHospitals,
+}: Props) {
+  const t = translations[language];
+
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      id: 'init',
+      role: 'assistant',
+      content: t.welcomeGreeting,
+      timestamp: new Date(),
+    },
+  ]);
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [showSymptomChecker, setShowSymptomChecker] = useState(true);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  // Update initial message when language changes if no user messages sent yet
+  useEffect(() => {
+    setMessages(prev => {
+      if (prev.length <= 1 && prev[0]?.role === 'assistant') {
+        return [
+          {
+            id: 'init',
+            role: 'assistant',
+            content: t.welcomeGreeting,
+            timestamp: new Date(),
+          },
+        ];
+      }
+      return prev;
+    });
+  }, [language]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -59,7 +85,7 @@ export default function ChatWindow({ pendingPrompt, onPromptConsumed }: Props) {
     setShowSymptomChecker(false);
 
     try {
-      const response = await getAIResponse(trimmed);
+      const response = await getAIResponse(trimmed, language);
       const aiMessage: Message = {
         id: generateId(),
         role: 'assistant',
@@ -71,7 +97,14 @@ export default function ChatWindow({ pendingPrompt, onPromptConsumed }: Props) {
       const errorMessage: Message = {
         id: generateId(),
         role: 'assistant',
-        content: 'I encountered an issue retrieving that information. Please try again or rephrase your question.',
+        content:
+          language === 'hi'
+            ? 'जानकारी प्राप्त करने में समस्या हुई। कृपया पुनः प्रयास करें।'
+            : language === 'ta'
+              ? 'தகவலைப் பெறுவதில் சிக்கல் ஏற்பட்டது. தயவுசெய்து மீண்டும் முயற்சிக்கவும்.'
+              : language === 'te'
+                ? 'సమాచారాన్ని పొందడంలో సమస్య ఎదురైంది. దయచేసి మళ్ళీ ప్రయత్నించండి.'
+                : 'I encountered an issue retrieving that information. Please try again or rephrase your question.',
         timestamp: new Date(),
       };
       setMessages(prev => [...prev, errorMessage]);
@@ -88,7 +121,14 @@ export default function ChatWindow({ pendingPrompt, onPromptConsumed }: Props) {
   }
 
   function handleReset() {
-    setMessages([{ ...INITIAL_MESSAGE, timestamp: new Date() }]);
+    setMessages([
+      {
+        id: generateId(),
+        role: 'assistant',
+        content: t.welcomeGreeting,
+        timestamp: new Date(),
+      },
+    ]);
     setShowSymptomChecker(true);
     setInput('');
     inputRef.current?.focus();
@@ -97,40 +137,63 @@ export default function ChatWindow({ pendingPrompt, onPromptConsumed }: Props) {
   return (
     <div className="flex flex-col flex-1 h-full overflow-hidden bg-slate-50">
       {/* Chat Header */}
-      <div className="bg-white border-b border-slate-100 px-5 py-3 flex items-center justify-between shrink-0">
+      <div className="bg-white border-b border-slate-100 px-4 sm:px-5 py-2.5 flex items-center justify-between shrink-0 shadow-xs">
         <div className="flex items-center gap-3">
           <div className="relative">
-            <div className="w-9 h-9 bg-teal-600 rounded-full flex items-center justify-center">
+            <div className="w-9 h-9 bg-teal-600 rounded-full flex items-center justify-center shadow-sm">
               <ShieldPlus size={18} className="text-white" />
             </div>
             <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-400 border-2 border-white rounded-full" />
           </div>
           <div>
             <p className="text-sm font-semibold text-slate-800">Health Shield AI</p>
-            <p className="text-xs text-emerald-600 font-medium">Online &bull; Responds instantly</p>
+            <p className="text-xs font-medium">
+              {isGeminiConfigured() ? (
+                <span className="text-emerald-600 flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  {t.onlineStatus}
+                </span>
+              ) : (
+                <span className="text-slate-500">{t.offlineMode}</span>
+              )}
+            </p>
           </div>
         </div>
+
         <div className="flex items-center gap-2">
+          {/* Nearby Hospitals Quick Button */}
+          <button
+            onClick={onOpenHospitals}
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors border border-rose-100 shadow-2xs"
+            title={t.nearbyHospitals}
+          >
+            <MapPin size={13} className="text-rose-600" />
+            <span className="hidden sm:inline">{t.nearbyHospitals}</span>
+          </button>
+
+          {/* Symptom Checker Toggle */}
           <button
             onClick={() => setShowSymptomChecker(v => !v)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg transition-colors border border-teal-100"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-xl transition-colors border border-teal-100"
           >
             <Stethoscope size={13} />
-            Symptom Checker
+            <span className="hidden sm:inline">{t.symptomChecker}</span>
           </button>
+
+          {/* New Chat Button */}
           <button
             onClick={handleReset}
-            title="New conversation"
-            className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+            title={t.newChat}
+            className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition-colors"
           >
             <RotateCcw size={15} />
           </button>
         </div>
       </div>
 
-      {/* Messages */}
+      {/* Messages Scroll Area */}
       <div className="flex-1 overflow-y-auto py-2">
-        {messages.map((message) => (
+        {messages.map(message => (
           <MessageBubble key={message.id} message={message} />
         ))}
 
@@ -138,6 +201,7 @@ export default function ChatWindow({ pendingPrompt, onPromptConsumed }: Props) {
 
         {showSymptomChecker && !isTyping && messages.length <= 1 && (
           <SymptomCheckerGuide
+            language={language}
             onSelect={sendMessage}
             onDismiss={() => setShowSymptomChecker(false)}
           />
@@ -147,19 +211,19 @@ export default function ChatWindow({ pendingPrompt, onPromptConsumed }: Props) {
       </div>
 
       {/* Input Area */}
-      <div className="bg-white border-t border-slate-100 px-4 py-3 shrink-0">
-        <div className="flex items-end gap-2 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 focus-within:border-teal-400 focus-within:bg-white transition-all">
+      <div className="bg-white border-t border-slate-100 px-4 py-3 shrink-0 shadow-lg">
+        <div className="flex items-end gap-2 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 focus-within:border-teal-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-teal-100 transition-all">
           <textarea
             ref={inputRef}
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask about symptoms, conditions, or health topics..."
+            placeholder={t.chatPlaceholder}
             rows={1}
             disabled={isTyping}
             className="flex-1 bg-transparent resize-none outline-none text-sm text-slate-800 placeholder:text-slate-400 max-h-28 leading-relaxed disabled:opacity-50"
             style={{ minHeight: '24px' }}
-            onInput={(e) => {
+            onInput={e => {
               const target = e.target as HTMLTextAreaElement;
               target.style.height = 'auto';
               target.style.height = `${Math.min(target.scrollHeight, 112)}px`;
@@ -168,13 +232,16 @@ export default function ChatWindow({ pendingPrompt, onPromptConsumed }: Props) {
           <button
             onClick={() => sendMessage(input)}
             disabled={!input.trim() || isTyping}
-            className="w-8 h-8 bg-teal-600 hover:bg-teal-700 disabled:bg-slate-200 disabled:cursor-not-allowed rounded-xl flex items-center justify-center transition-colors shrink-0 mb-0.5"
+            className="w-9 h-9 bg-teal-600 hover:bg-teal-700 disabled:bg-slate-200 disabled:cursor-not-allowed rounded-xl flex items-center justify-center transition-all shadow-sm active:scale-95 shrink-0 mb-0.5"
           >
-            <Send size={14} className={input.trim() && !isTyping ? 'text-white' : 'text-slate-400'} />
+            <Send
+              size={15}
+              className={input.trim() && !isTyping ? 'text-white' : 'text-slate-400'}
+            />
           </button>
         </div>
-        <p className="text-center text-xs text-slate-400 mt-2">
-          Press <span className="font-medium">Enter</span> to send &bull; <span className="font-medium">Shift+Enter</span> for new line
+        <p className="text-center text-[11px] text-slate-400 mt-2">
+          {t.inputHelpText}
         </p>
       </div>
     </div>
