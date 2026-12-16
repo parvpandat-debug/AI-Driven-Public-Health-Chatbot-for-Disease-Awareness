@@ -50,15 +50,23 @@ export default function HospitalModal({ isOpen, onClose, language, onAskAboutHos
       const coords = await getUserCoordinates();
       setUserCoords(coords);
       setStatusMessage(`Coordinates: ${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)}`);
-      const results = await fetchNearbyHospitals(coords.lat, coords.lon);
-      setHospitals(results);
-    } catch (err: any) {
-      setErrorMessage(err.message || t.locationPermissionDenied);
-      // Fallback to capital/default coordinates (New Delhi)
+      const result = await fetchNearbyHospitals({ lat: coords.lat, lon: coords.lon });
+      setUserCoords(result.coords);
+      setHospitals(result.hospitals);
+      setStatusMessage(
+        `Showing ${result.hospitals.length} facilities near ${result.resolvedLocation || `${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)}`}`
+      );
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : t.locationPermissionDenied;
+      setErrorMessage(message);
       const defaultCoords = { lat: 28.6139, lon: 77.2090 };
       setUserCoords(defaultCoords);
-      const fallbackResults = await fetchNearbyHospitals(defaultCoords.lat, defaultCoords.lon, 'New Delhi');
-      setHospitals(fallbackResults);
+      try {
+        const fallbackResult = await fetchNearbyHospitals({ lat: defaultCoords.lat, lon: defaultCoords.lon });
+        setHospitals(fallbackResult.hospitals);
+      } catch {
+        setHospitals([]);
+      }
     } finally {
       setLoading(false);
     }
@@ -71,15 +79,16 @@ export default function HospitalModal({ isOpen, onClose, language, onAskAboutHos
 
     setLoading(true);
     setErrorMessage(null);
-    setStatusMessage(`Searching healthcare facilities in ${query}...`);
+    setStatusMessage(`Locating "${query}" and nearby hospitals...`);
 
     try {
-      // Use coordinates around city center or query Gemini directly with the city name
-      const results = await fetchNearbyHospitals(28.6139, 77.2090, query);
-      setHospitals(results);
-      setStatusMessage(`Showing hospitals for: ${query}`);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Could not fetch hospitals for this city.');
+      const result = await fetchNearbyHospitals({ query });
+      setUserCoords(result.coords);
+      setHospitals(result.hospitals);
+      setStatusMessage(`Showing ${result.hospitals.length} facilities near ${result.resolvedLocation}`);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Could not fetch hospitals for this area or pincode.';
+      setErrorMessage(message);
     } finally {
       setLoading(false);
     }
@@ -268,9 +277,10 @@ export default function HospitalModal({ isOpen, onClose, language, onAskAboutHos
             </div>
           ) : (
             filteredHospitals.map(h => {
-              const googleMapsDirectionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(
-                `${h.name}, ${h.address}`
-              )}`;
+              const googleMapsDirectionsUrl =
+                typeof h.lat === 'number' && typeof h.lon === 'number'
+                  ? `https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lon}`
+                  : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${h.name}, ${h.address}`)}`;
 
               return (
                 <div

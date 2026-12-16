@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import jwt from 'jsonwebtoken';
 import { createClient } from '@supabase/supabase-js';
+import { findAccurateNearbyHospitals } from './hospitalCore.mjs';
 
 const IS_VERCEL = Boolean(process.env.VERCEL);
 const DATA_DIR = IS_VERCEL
@@ -764,6 +765,37 @@ async function handleProtectedChat(req, res) {
   sendJson(res, 200, { ok: false, configured: true, reason: 'network_error', error: lastError });
 }
 
+async function handleNearbyHospitals(req, res) {
+  const user = await authenticateRequest(req, res);
+  if (!user) return;
+
+  let payload;
+  try {
+    payload = await readJsonBody(req);
+  } catch (err) {
+    sendJson(res, 400, { ok: false, error: err instanceof Error ? err.message : 'Invalid request body' });
+    return;
+  }
+
+  const lat = typeof payload.lat === 'number' ? payload.lat : undefined;
+  const lon = typeof payload.lon === 'number' ? payload.lon : undefined;
+  const query = typeof payload.query === 'string' ? payload.query.trim() : undefined;
+
+  const result = await findAccurateNearbyHospitals({
+    lat,
+    lon,
+    query,
+    geminiConfig: getGeminiConfig(),
+  });
+
+  if (!result.ok) {
+    sendJson(res, result.notFound ? 404 : 400, result);
+    return;
+  }
+
+  sendJson(res, 200, result);
+}
+
 export async function handleApiRequest(req, res, forcedPath) {
   const urlPath = forcedPath || (req.url || '/').split('?')[0];
   const method = (req.method || 'GET').toUpperCase();
@@ -818,6 +850,11 @@ export async function handleApiRequest(req, res, forcedPath) {
 
     if (method === 'POST' && urlPath === '/api/chat') {
       await handleProtectedChat(req, res);
+      return true;
+    }
+
+    if (method === 'POST' && urlPath === '/api/hospitals') {
+      await handleNearbyHospitals(req, res);
       return true;
     }
   } catch (err) {

@@ -8,7 +8,7 @@ function authApiPlugin(): Plugin {
   }) => {
     middlewares.use((req, res, next) => {
       const url = req.url || '';
-      if (!url.startsWith('/api/auth') && !url.startsWith('/api/chat')) {
+      if (!url.startsWith('/api/auth') && !url.startsWith('/api/chat') && !url.startsWith('/api/hospitals')) {
         next();
         return;
       }

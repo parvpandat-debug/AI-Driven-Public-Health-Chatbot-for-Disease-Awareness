@@ -13,6 +13,10 @@
       "destination": "/api/index?route=/api/chat"
     },
     {
+      "source": "/api/hospitals",
+      "destination": "/api/index?route=/api/hospitals"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
