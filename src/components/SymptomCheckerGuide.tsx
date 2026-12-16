@@ -12,7 +12,7 @@ export default function SymptomCheckerGuide({ language, onSelect, onDismiss }: P
   const t = translations[language];
 
   return (
-    <div className="mx-4 my-3 bg-gradient-to-br from-teal-50 via-sky-50 to-emerald-50 border border-teal-100/80 rounded-2xl p-4 shadow-sm">
+    <div className="mx-3 sm:mx-4 my-2.5 sm:my-3 bg-gradient-to-br from-teal-50 via-sky-50 to-emerald-50 border border-teal-100/80 rounded-2xl p-3 sm:p-4 shadow-sm">
       <div className="flex items-center gap-2.5 mb-3">
         <div className="w-8 h-8 bg-teal-600 rounded-xl flex items-center justify-center shadow-sm">
           <Stethoscope size={16} className="text-white" />

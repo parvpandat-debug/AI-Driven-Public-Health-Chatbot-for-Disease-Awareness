@@ -693,7 +693,7 @@ async function handleProtectedChat(req, res) {
   }
 
   const modelsToTry = [requestedModel];
-  for (const fallbackModel of ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3-flash-preview']) {
+  for (const fallbackModel of ['gemini-2.5-flash', 'gemini-3-flash-preview', 'gemini-flash-lite-latest']) {
     if (!modelsToTry.includes(fallbackModel)) {
       modelsToTry.push(fallbackModel);
     }

@@ -15,6 +15,7 @@ export default function App() {
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [isHospitalModalOpen, setIsHospitalModalOpen] = useState(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   function handleTopicSelect(prompt: string, topicId: string) {
     setActiveTopic(topicId);
@@ -25,12 +26,13 @@ export default function App() {
     setPendingPrompt(null);
     setActiveTopic(null);
     setIsHospitalModalOpen(false);
+    setIsMobileSidebarOpen(false);
     await logout();
   }
 
   if (isLoading) {
     return (
-      <div className="h-screen flex flex-col items-center justify-center bg-slate-50 gap-3 text-teal-800">
+      <div className="h-[100dvh] flex flex-col items-center justify-center bg-slate-50 gap-3 text-teal-800 px-4">
         <div className="w-12 h-12 bg-teal-700 rounded-2xl flex items-center justify-center shadow-md">
           <ShieldPlus size={24} className="text-white" />
         </div>
@@ -47,24 +49,27 @@ export default function App() {
   }
 
   return (
-    <div key={user.id} className="h-screen flex flex-col bg-slate-50 overflow-hidden font-sans">
+    <div key={user.id} className="h-[100dvh] flex flex-col bg-slate-50 overflow-hidden font-sans">
       <Header
         language={language}
         onLanguageChange={setLanguage}
         onOpenHospitals={() => setIsHospitalModalOpen(true)}
+        onToggleMobileMenu={() => setIsMobileSidebarOpen(v => !v)}
         user={user}
         onLogout={handleLogout}
       />
       <DisclaimerBanner language={language} />
 
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 min-h-0 overflow-hidden">
         <Sidebar
           language={language}
           onTopicSelect={handleTopicSelect}
           activeTopic={activeTopic}
           onOpenHospitals={() => setIsHospitalModalOpen(true)}
+          isMobileOpen={isMobileSidebarOpen}
+          onCloseMobile={() => setIsMobileSidebarOpen(false)}
         />
-        <main className="flex-1 overflow-hidden">
+        <main className="flex-1 min-w-0 overflow-hidden">
           <ChatWindow
             language={language}
             pendingPrompt={pendingPrompt}

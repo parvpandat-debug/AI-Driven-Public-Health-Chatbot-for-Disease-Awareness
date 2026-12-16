@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+html,
+body,
+#root {
+  height: 100%;
+  overscroll-behavior-y: none;
+}
+
 @keyframes floatSlow {
   0%, 100% {
     transform: translateY(0px) scale(1);

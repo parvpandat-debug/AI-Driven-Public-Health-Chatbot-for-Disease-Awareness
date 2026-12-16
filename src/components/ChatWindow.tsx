@@ -148,8 +148,8 @@ export default function ChatWindow({
   return (
     <div className="flex flex-col flex-1 h-full overflow-hidden bg-slate-50">
       {/* Chat Header */}
-      <div className="bg-white border-b border-slate-100 px-4 sm:px-5 py-2.5 flex items-center justify-between shrink-0 shadow-xs">
-        <div className="flex items-center gap-3">
+      <div className="bg-white border-b border-slate-100 px-3 sm:px-5 py-2 sm:py-2.5 flex items-center justify-between gap-2 shrink-0 shadow-xs">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <div className="relative">
             <div className="w-9 h-9 bg-teal-600 rounded-full flex items-center justify-center shadow-sm">
               <ShieldPlus size={18} className="text-white" />
@@ -222,7 +222,7 @@ export default function ChatWindow({
       </div>
 
       {/* Input Area */}
-      <div className="bg-white border-t border-slate-100 px-4 py-3 shrink-0 shadow-lg">
+      <div className="bg-white border-t border-slate-100 px-3 sm:px-4 pt-2.5 sm:pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0 shadow-lg">
         <div className="flex items-end gap-2 bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 focus-within:border-teal-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-teal-100 transition-all">
           <textarea
             ref={inputRef}
@@ -232,7 +232,7 @@ export default function ChatWindow({
             placeholder={t.chatPlaceholder}
             rows={1}
             disabled={isTyping}
-            className="flex-1 bg-transparent resize-none outline-none text-sm text-slate-800 placeholder:text-slate-400 max-h-28 leading-relaxed disabled:opacity-50"
+            className="flex-1 bg-transparent resize-none outline-none text-base sm:text-sm text-slate-800 placeholder:text-slate-400 max-h-28 leading-relaxed disabled:opacity-50"
             style={{ minHeight: '24px' }}
             onInput={e => {
               const target = e.target as HTMLTextAreaElement;
@@ -243,6 +243,7 @@ export default function ChatWindow({
           <button
             onClick={() => sendMessage(input)}
             disabled={!input.trim() || isTyping}
+            aria-label="Send message"
             className="w-9 h-9 bg-teal-600 hover:bg-teal-700 disabled:bg-slate-200 disabled:cursor-not-allowed rounded-xl flex items-center justify-center transition-all shadow-sm active:scale-95 shrink-0 mb-0.5"
           >
             <Send
@@ -251,7 +252,7 @@ export default function ChatWindow({
             />
           </button>
         </div>
-        <p className="text-center text-[11px] text-slate-400 mt-2">
+        <p className="hidden sm:block text-center text-[11px] text-slate-400 mt-2">
           {t.inputHelpText}
         </p>
       </div>

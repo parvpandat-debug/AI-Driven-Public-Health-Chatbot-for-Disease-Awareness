@@ -104,10 +104,10 @@ export default function HospitalModal({ isOpen, onClose, language, onAskAboutHos
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-100 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
+      <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-100 w-full max-w-3xl max-h-[92dvh] sm:max-h-[90vh] flex flex-col overflow-hidden">
         {/* Header */}
-        <div className="bg-gradient-to-r from-teal-700 via-teal-800 to-emerald-800 text-white px-6 py-4 flex items-center justify-between shrink-0">
+        <div className="bg-gradient-to-r from-teal-700 via-teal-800 to-emerald-800 text-white px-4 sm:px-6 py-3.5 sm:py-4 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center text-teal-100">
               <Building2 size={22} />
@@ -152,7 +152,7 @@ export default function HospitalModal({ isOpen, onClose, language, onAskAboutHos
             </a>
             <a
               href="tel:14416"
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 bg-sky-600 text-white rounded-lg hover:bg-sky-700 transition-colors shadow-sm font-bold"
+              className="inline-flex items-center gap-1 px-2.5 py-1 bg-sky-600 text-white rounded-lg hover:bg-sky-700 transition-colors shadow-sm font-bold"
             >
               <PhoneCall size={12} /> 14416 (Tele-MANAS)
             </a>
@@ -179,7 +179,7 @@ export default function HospitalModal({ isOpen, onClose, language, onAskAboutHos
                   value={searchCity}
                   onChange={e => setSearchCity(e.target.value)}
                   placeholder={t.searchCityPlaceholder}
-                  className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:border-teal-500 focus:outline-none transition-colors"
+                  className="w-full pl-9 pr-3 py-2 text-base sm:text-xs bg-white border border-slate-200 rounded-xl focus:border-teal-500 focus:outline-none transition-colors"
                 />
               </div>
               <button
@@ -342,7 +342,7 @@ export default function HospitalModal({ isOpen, onClose, language, onAskAboutHos
                             onAskAboutHospital(`${t.askingAIAboutHospital} ${h.name}`);
                             onClose();
                           }}
-                          className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-medium transition-colors"
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-medium transition-colors"
                         >
                           <Sparkles size={11} className="text-teal-600" />
                           Ask AI

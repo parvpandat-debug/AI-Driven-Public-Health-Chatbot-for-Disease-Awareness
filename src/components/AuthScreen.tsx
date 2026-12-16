@@ -122,7 +122,7 @@ export default function AuthScreen({ language, onLanguageChange }: Props) {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-slate-50 via-teal-50/60 to-emerald-50 flex flex-col justify-between p-4 sm:p-6 lg:p-8">
+    <div className="relative min-h-[100dvh] overflow-x-hidden bg-gradient-to-br from-slate-50 via-teal-50/60 to-emerald-50 flex flex-col justify-between p-4 sm:p-6 lg:p-8">
       {/* Ambient Background Orbs */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="animate-float-slow absolute -top-24 -left-24 w-96 h-96 rounded-full bg-teal-300/25 blur-3xl" />
@@ -401,7 +401,7 @@ export default function AuthScreen({ language, onLanguageChange }: Props) {
                       value={name}
                       onChange={e => setName(e.target.value)}
                       placeholder={t.authNamePlaceholder}
-                      className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 transition-all"
+                      className="w-full pl-10 pr-3.5 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 transition-all"
                     />
                   </div>
                 </div>
@@ -423,7 +423,7 @@ export default function AuthScreen({ language, onLanguageChange }: Props) {
                     value={email}
                     onChange={e => setEmail(e.target.value)}
                     placeholder={t.authEmailPlaceholder}
-                    className="w-full pl-10 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 transition-all"
+                    className="w-full pl-10 pr-10 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 transition-all"
                   />
                   {isEmailValid && (
                     <CheckCircle2
@@ -458,7 +458,7 @@ export default function AuthScreen({ language, onLanguageChange }: Props) {
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     placeholder={t.authPasswordPlaceholder}
-                    className="w-full pl-10 pr-10 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 transition-all"
+                    className="w-full pl-10 pr-10 py-2.5 text-base sm:text-sm bg-slate-50 border border-slate-200 rounded-xl outline-none focus:bg-white focus:border-teal-500 focus:ring-4 focus:ring-teal-500/10 transition-all"
                   />
                   <button
                     type="button"

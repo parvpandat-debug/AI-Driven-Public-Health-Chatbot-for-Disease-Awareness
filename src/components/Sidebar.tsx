@@ -1,4 +1,4 @@
-import { Heart, Brain, Thermometer, Activity, Leaf, Moon, Wind, Droplets, MapPin, PhoneCall } from 'lucide-react';
+import { Heart, Brain, Thermometer, Activity, Leaf, Moon, Wind, Droplets, MapPin, PhoneCall, X } from 'lucide-react';
 import { Language } from '../types';
 import { translations } from '../i18n/translations';
 
@@ -18,23 +18,47 @@ interface Props {
   onTopicSelect: (prompt: string, topicId: string) => void;
   activeTopic: string | null;
   onOpenHospitals: () => void;
+  isMobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
-export default function Sidebar({ language, onTopicSelect, activeTopic, onOpenHospitals }: Props) {
+export default function Sidebar({
+  language,
+  onTopicSelect,
+  activeTopic,
+  onOpenHospitals,
+  isMobileOpen = false,
+  onCloseMobile,
+}: Props) {
   const t = translations[language];
 
-  return (
-    <aside className="w-72 bg-white border-r border-slate-100 flex flex-col h-full overflow-hidden shrink-0">
+  const sidebarContent = (
+    <aside className="w-72 max-w-[85vw] bg-white border-r border-slate-100 flex flex-col h-full overflow-hidden shrink-0">
       {/* Topics Header */}
-      <div className="px-4 pt-4 pb-3 border-b border-slate-100">
-        <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{t.commonTopics}</h2>
-        <p className="text-xs text-slate-400 mt-0.5">{t.clickTopicHint}</p>
+      <div className="px-4 pt-4 pb-3 border-b border-slate-100 flex items-start justify-between gap-2">
+        <div>
+          <h2 className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{t.commonTopics}</h2>
+          <p className="text-xs text-slate-400 mt-0.5">{t.clickTopicHint}</p>
+        </div>
+        {onCloseMobile && (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close menu"
+            className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+          >
+            <X size={16} />
+          </button>
+        )}
       </div>
 
       {/* Hospital Quick Banner */}
       <div className="px-3 pt-3">
         <button
-          onClick={onOpenHospitals}
+          onClick={() => {
+            onOpenHospitals();
+            onCloseMobile?.();
+          }}
           className="w-full flex items-center justify-between p-3 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-sm hover:shadow transition-all group active:scale-98"
         >
           <div className="flex items-center gap-2.5 text-left">
@@ -55,7 +79,10 @@ export default function Sidebar({ language, onTopicSelect, activeTopic, onOpenHo
         {t.topics.map(topic => (
           <button
             key={topic.id}
-            onClick={() => onTopicSelect(topic.prompt, topic.id)}
+            onClick={() => {
+              onTopicSelect(topic.prompt, topic.id);
+              onCloseMobile?.();
+            }}
             className={`w-full text-left px-3 py-2.5 rounded-xl transition-all duration-150 group flex items-start gap-3 ${
               activeTopic === topic.id
                 ? 'bg-teal-50 border border-teal-200'
@@ -103,5 +130,24 @@ export default function Sidebar({ language, onTopicSelect, activeTopic, onOpenHo
         </div>
       </div>
     </aside>
+  );
+
+  return (
+    <>
+      {/* Desktop persistent sidebar */}
+      <div className="hidden md:flex h-full shrink-0">{sidebarContent}</div>
+
+      {/* Mobile slide-over drawer */}
+      {isMobileOpen && (
+        <div className="fixed inset-0 z-40 md:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
+          <div className="relative z-10 h-full shadow-2xl">{sidebarContent}</div>
+        </div>
+      )}
+    </>
   );
 }

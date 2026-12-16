@@ -14,10 +14,10 @@ export default function DisclaimerBanner({ language }: Props) {
   if (dismissed) return null;
 
   return (
-    <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 shrink-0">
-      <div className="max-w-6xl mx-auto flex items-start gap-2.5">
-        <AlertTriangle className="text-amber-600 mt-0.5 shrink-0" size={15} />
-        <p className="text-amber-800 text-xs leading-relaxed flex-1">
+    <div className="bg-amber-50 border-b border-amber-200 px-3 py-1.5 sm:px-4 sm:py-2 shrink-0">
+      <div className="max-w-6xl mx-auto flex items-start gap-2">
+        <AlertTriangle className="text-amber-600 mt-0.5 shrink-0" size={14} />
+        <p className="text-amber-800 text-[11px] sm:text-xs leading-snug sm:leading-relaxed flex-1">
           <span className="font-semibold">{t.medicalDisclaimerTitle} </span>
           {t.medicalDisclaimerText}
         </p>
