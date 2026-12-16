@@ -693,7 +693,7 @@ async function handleProtectedChat(req, res) {
   }
 
   const modelsToTry = [requestedModel];
-  for (const fallbackModel of ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite']) {
+  for (const fallbackModel of ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3-flash-preview']) {
     if (!modelsToTry.includes(fallbackModel)) {
       modelsToTry.push(fallbackModel);
     }
@@ -703,11 +703,11 @@ async function handleProtectedChat(req, res) {
 
   for (const model of modelsToTry) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8500);
+    const timeout = setTimeout(() => controller.abort(), 45000);
     try {
       const generationConfig = {
         temperature: 0.2,
-        maxOutputTokens: 1000,
+        maxOutputTokens: 2048,
       };
       if (model.includes('2.5')) {
         generationConfig.thinkingConfig = { thinkingBudget: 0 };
@@ -757,7 +757,7 @@ async function handleProtectedChat(req, res) {
         ? parts.map(part => (typeof part?.text === 'string' ? part.text : '')).join('').trim()
         : '';
 
-      if (text && text.length > 20) {
+      if (text.length > 0) {
         sendJson(res, 200, {
           ok: true,
           configured: true,

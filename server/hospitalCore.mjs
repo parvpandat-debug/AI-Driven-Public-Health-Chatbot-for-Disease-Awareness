@@ -489,36 +489,44 @@ async function queryGeminiHospitals(lat, lon, locationLabel, geminiConfig) {
   if (!geminiConfig?.configured || !geminiConfig?.apiKey) return [];
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 9000);
+  const model = geminiConfig.model || 'gemini-2.5-flash';
   try {
-    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${geminiConfig.apiKey}`,
-        'x-goog-api-key': geminiConfig.apiKey,
-      },
-      body: JSON.stringify({
-        model: geminiConfig.model || 'gemini-2.5-flash',
-        messages: [
-          {
-            role: 'system',
-            content:
-              'You are a healthcare facility locator. Return ONLY a valid JSON array (no markdown) of 6 real hospitals closest to the given area/coordinates. Schema: [{"name":"string","type":"Government"|"Private"|"Multispecialty","address":"string","emergencyPhone":"string","hasEmergency":true,"lat":number,"lon":number,"open24x7":true}].',
+    const generationConfig = {
+      temperature: 0.1,
+      maxOutputTokens: 1000,
+    };
+    if (model.includes('2.5')) {
+      generationConfig.thinkingConfig = { thinkingBudget: 0 };
+    }
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': geminiConfig.apiKey,
+        },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [
+              {
+                text: 'You are a healthcare facility locator. Return ONLY a valid JSON array (no markdown) of 6 real hospitals closest to the given area/coordinates. Schema: [{"name":"string","type":"Government"|"Private"|"Multispecialty","address":"string","emergencyPhone":"string","hasEmergency":true,"lat":number,"lon":number,"open24x7":true}].',
+              },
+            ],
           },
-          {
-            role: 'user',
-            content: `Area: ${locationLabel || 'Nearby'} (Coordinates: ${lat}, ${lon})`,
-          },
-        ],
-        temperature: 0.1,
-        max_tokens: 1000,
-      }),
-      signal: controller.signal,
-    });
+          contents: [{ role: 'user', parts: [{ text: `Area: ${locationLabel || 'Nearby'} (Coordinates: ${lat}, ${lon})` }] }],
+          generationConfig,
+        }),
+        signal: controller.signal,
+      }
+    );
     clearTimeout(timer);
     if (!res.ok) return [];
     const data = await res.json();
-    const content = data?.choices?.[0]?.message?.content?.trim() || '';
+    const parts = data?.candidates?.[0]?.content?.parts;
+    const content = Array.isArray(parts)
+      ? parts.map(p => (typeof p?.text === 'string' ? p.text : '')).join('').trim()
+      : '';
     const cleanJson = content.replace(/^```json/i, '').replace(/```$/i, '').trim();
     const parsed = JSON.parse(cleanJson);
     if (!Array.isArray(parsed)) return [];

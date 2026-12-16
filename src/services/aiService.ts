@@ -108,17 +108,32 @@ export async function getAIResponse(query: string, language: Language = 'en'): P
     return translations[language].welcomeGreeting;
   }
 
+  let lastError: string | null = null;
   try {
-    const geminiResponse = await fetchGeminiResponse(trimmed, language);
-    if (geminiResponse) return geminiResponse;
+    const result = await fetchGeminiWithDetails(trimmed, language);
+    if (result.text) return result.text;
+    lastError = result.error || null;
   } catch (err) {
+    lastError = err instanceof Error ? err.message : 'Network error';
     console.warn('[Gemini] Multilingual query failed, falling back to local KB:', err);
   }
 
-  return getLocalResponse(trimmed, language);
+  const localMatch = getLocalResponseOrNull(trimmed, language);
+  if (localMatch) {
+    return localMatch;
+  }
+
+  if (lastError) {
+    return `I could not reach Gemini AI right now (${lastError}). Please try sending your question again in a moment.\n\n---\n*${translations[language].medicalDisclaimerText}*`;
+  }
+
+  return translations[language].welcomeGreeting;
 }
 
-export async function fetchGeminiResponse(query: string, language: Language = 'en'): Promise<string | null> {
+async function fetchGeminiWithDetails(
+  query: string,
+  language: Language = 'en'
+): Promise<{ text: string | null; error?: string }> {
   const apiKey =
     import.meta.env.VITE_GEMINI_API_KEY ||
     import.meta.env.VITE_XAI_API_KEY ||
@@ -146,45 +161,56 @@ export async function fetchGeminiResponse(query: string, language: Language = 'e
     'Always include a brief disclaimer that this is general education, not a substitute for professional medical advice, and in emergencies they should contact 112 / 108 immediately.',
   ].join(' ');
 
-  if (getAccessToken()) {
-    try {
-      const protectedRes = await authorizedFetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          query,
-          systemPrompt,
-          ...(explicitClientModel ? { model: explicitClientModel } : {}),
-        }),
-      });
+  let serverError: string | undefined;
 
-      if (protectedRes.ok) {
-        const protectedData = (await protectedRes.json()) as {
-          ok?: boolean;
-          configured?: boolean;
-          response?: string;
-          error?: string;
-        };
-        if (protectedData.ok && protectedData.response) {
-          return `${protectedData.response}\n\n---\n*${translations[language].medicalDisclaimerText}*`;
+  if (getAccessToken()) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const protectedRes = await authorizedFetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            query,
+            systemPrompt,
+            ...(explicitClientModel ? { model: explicitClientModel } : {}),
+          }),
+        });
+
+        if (protectedRes.ok) {
+          const protectedData = (await protectedRes.json()) as {
+            ok?: boolean;
+            configured?: boolean;
+            response?: string;
+            error?: string;
+          };
+          if (protectedData.ok && protectedData.response) {
+            return { text: `${protectedData.response}\n\n---\n*${translations[language].medicalDisclaimerText}*` };
+          }
+          if (protectedData.error) {
+            serverError = protectedData.error;
+            console.warn('[Gemini] /api/chat returned error:', protectedData.error);
+          }
+          if (protectedData.configured === false) {
+            return { text: null };
+          }
+        } else {
+          serverError = `HTTP ${protectedRes.status}`;
+          console.warn('[Gemini] /api/chat HTTP status:', protectedRes.status);
+          if (protectedRes.status >= 500 && attempt === 0) {
+            continue;
+          }
         }
-        if (protectedData.error) {
-          console.warn('[Gemini] /api/chat returned error:', protectedData.error);
-        }
-        if (protectedData.configured === false) {
-          return null;
-        }
-      } else {
-        console.warn('[Gemini] /api/chat HTTP status:', protectedRes.status);
+        break;
+      } catch (err) {
+        serverError = err instanceof Error ? err.message : 'Network error';
+        console.warn('[Gemini] Protected /api/chat failed:', err);
       }
-    } catch (err) {
-      console.warn('[Gemini] Protected /api/chat failed:', err);
     }
   }
 
   if (!isGeminiConfigured()) {
     console.info('[Gemini] No active API key found in .env; falling back to local knowledge base.');
-    return null;
+    return { text: null, error: serverError };
   }
 
   const isLocal = import.meta.env.DEV;
@@ -199,7 +225,7 @@ export async function fetchGeminiResponse(query: string, language: Language = 'e
 
   for (const model of modelsToTry) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
+    const timeout = setTimeout(() => controller.abort(), 30000);
 
     try {
       console.log(`[Gemini] Querying [${language.toUpperCase()}] with model:`, model);
@@ -216,7 +242,7 @@ export async function fetchGeminiResponse(query: string, language: Language = 'e
             { role: 'user', content: query },
           ],
           temperature: 0.2,
-          max_tokens: 1000,
+          max_tokens: 1500,
         }),
         signal: controller.signal,
       });
@@ -232,7 +258,7 @@ export async function fetchGeminiResponse(query: string, language: Language = 'e
           console.warn(`[Gemini] Model ${model} returned ${response.status}. Retrying with fallback model...`);
           continue;
         }
-        return null;
+        return { text: null, error: serverError || `HTTP ${response.status}` };
       }
 
       const data = await response.json();
@@ -246,30 +272,35 @@ export async function fetchGeminiResponse(query: string, language: Language = 'e
           ? messageContent.trim()
           : '';
 
-      if (text && text.length > 20) {
-        return `${text}\n\n---\n*${translations[language].medicalDisclaimerText}*`;
+      if (text.length > 0) {
+        return { text: `${text}\n\n---\n*${translations[language].medicalDisclaimerText}*` };
       }
-      return null;
+      return { text: null, error: serverError };
     } catch (error) {
       clearTimeout(timeout);
       console.warn(`[Gemini] Network error with model ${model}:`, error);
     }
   }
 
-  return null;
+  return { text: null, error: serverError };
+}
+
+export async function fetchGeminiResponse(query: string, language: Language = 'en'): Promise<string | null> {
+  const result = await fetchGeminiWithDetails(query, language);
+  return result.text;
 }
 
 // Backward-compatible alias
 export const fetchGrokResponse = fetchGeminiResponse;
 
-function getLocalResponse(query: string, language: Language = 'en'): string {
+function getLocalResponseOrNull(query: string, language: Language = 'en'): string | null {
   const scored = knowledgeBase
     .map(entry => ({ entry, score: scoreEntry(entry, query) }))
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score);
 
   if (scored.length === 0) {
-    return translations[language].welcomeGreeting;
+    return null;
   }
 
   if (scored.length > 1 && scored[0].score === scored[1].score) {
