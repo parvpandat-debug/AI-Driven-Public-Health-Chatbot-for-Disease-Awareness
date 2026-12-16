@@ -58,9 +58,7 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), authApiPlugin()],
     define: {
-      'import.meta.env.VITE_GEMINI_API_KEY': JSON.stringify(apiKey),
       'import.meta.env.VITE_GEMINI_MODEL': JSON.stringify(model),
-      'import.meta.env.VITE_XAI_API_KEY': JSON.stringify(apiKey),
       'import.meta.env.VITE_XAI_MODEL': JSON.stringify(model),
     },
     server: {

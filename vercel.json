@@ -5,6 +5,14 @@
       "destination": "https://generativelanguage.googleapis.com/:path*"
     },
     {
+      "source": "/api/auth/:path*",
+      "destination": "/api/index?route=/api/auth/:path*"
+    },
+    {
+      "source": "/api/chat",
+      "destination": "/api/index?route=/api/chat"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }

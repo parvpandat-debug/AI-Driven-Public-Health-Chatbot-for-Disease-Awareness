@@ -76,6 +76,15 @@ export function getTokenExpirationMs(token: string): number | null {
   }
 }
 
+async function parseJsonSafe<T>(response: Response): Promise<T | null> {
+  try {
+    const text = await response.text();
+    return text ? (JSON.parse(text) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function registerUser(input: {
   name: string;
   email: string;
@@ -87,9 +96,9 @@ export async function registerUser(input: {
     body: JSON.stringify(input),
   });
 
-  const data = (await response.json()) as AuthResponse;
-  if (!response.ok || !data.ok) {
-    throw new Error(data.error || 'Registration failed.');
+  const data = await parseJsonSafe<AuthResponse>(response);
+  if (!response.ok || !data?.ok) {
+    throw new Error(data?.error || `Registration failed (${response.status}).`);
   }
 
   storeAuthSession(data);
@@ -106,9 +115,9 @@ export async function loginUser(input: {
     body: JSON.stringify(input),
   });
 
-  const data = (await response.json()) as AuthResponse;
-  if (!response.ok || !data.ok) {
-    throw new Error(data.error || 'Invalid email or password.');
+  const data = await parseJsonSafe<AuthResponse>(response);
+  if (!response.ok || !data?.ok) {
+    throw new Error(data?.error || `Invalid email or password (${response.status}).`);
   }
 
   storeAuthSession(data);
