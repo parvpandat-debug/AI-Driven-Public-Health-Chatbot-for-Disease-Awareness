@@ -4,7 +4,7 @@ import { Message, Language } from '../types';
 import MessageBubble from './MessageBubble';
 import TypingIndicator from './TypingIndicator';
 import SymptomCheckerGuide from './SymptomCheckerGuide';
-import { getAIResponse, isGeminiConfigured } from '../services/aiService';
+import { fetchServerAIStatus, getAIResponse, isGeminiConfigured } from '../services/aiService';
 import { translations } from '../i18n/translations';
 
 function generateId(): string {
@@ -37,8 +37,19 @@ export default function ChatWindow({
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [showSymptomChecker, setShowSymptomChecker] = useState(true);
+  const [isAIConnected, setIsAIConnected] = useState<boolean>(() => isGeminiConfigured());
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchServerAIStatus().then(configured => {
+      if (active) setIsAIConnected(configured);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Update initial message when language changes if no user messages sent yet
   useEffect(() => {
@@ -148,7 +159,7 @@ export default function ChatWindow({
           <div>
             <p className="text-sm font-semibold text-slate-800">Health Shield AI</p>
             <p className="text-xs font-medium">
-              {isGeminiConfigured() ? (
+              {isAIConnected ? (
                 <span className="text-emerald-600 flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   {t.onlineStatus}

@@ -47,6 +47,23 @@ export interface TranslationStrings {
   open24x7Badge: string;
   noHospitalsFound: string;
   askingAIAboutHospital: string;
+  authSignInTitle: string;
+  authSignUpTitle: string;
+  authSubtitle: string;
+  authSignInTab: string;
+  authSignUpTab: string;
+  authNameLabel: string;
+  authNamePlaceholder: string;
+  authEmailLabel: string;
+  authEmailPlaceholder: string;
+  authPasswordLabel: string;
+  authPasswordPlaceholder: string;
+  authSignInBtn: string;
+  authSignUpBtn: string;
+  authSigningIn: string;
+  authCreatingAccount: string;
+  authSignOut: string;
+  authSecurityBadge: string;
   topics: HealthTopic[];
   quickSymptoms: { label: string; prompt: string }[];
 }
@@ -124,6 +141,23 @@ export const translations: Record<Language, TranslationStrings> = {
       { label: 'High Blood Sugar Signs', prompt: 'What are the main warning signs of high blood sugar or undiagnosed diabetes?' },
       { label: 'Persistent Cough', prompt: 'I have a persistent cough lasting over two weeks. What could it be?' },
     ],
+    authSignInTitle: 'Welcome back',
+    authSignUpTitle: 'Create your account',
+    authSubtitle: 'Your personal companion for AI disease awareness, symptom guidance & nearby emergency care',
+    authSignInTab: 'Sign In',
+    authSignUpTab: 'Create Account',
+    authNameLabel: 'Full Name',
+    authNamePlaceholder: 'Enter your full name',
+    authEmailLabel: 'Email Address',
+    authEmailPlaceholder: 'you@example.com',
+    authPasswordLabel: 'Password',
+    authPasswordPlaceholder: 'Minimum 6 characters',
+    authSignInBtn: 'Sign In',
+    authSignUpBtn: 'Create Account',
+    authSigningIn: 'Signing in...',
+    authCreatingAccount: 'Creating account...',
+    authSignOut: 'Sign Out',
+    authSecurityBadge: 'Private & Encrypted Health Access',
   },
 
   hi: {
@@ -191,6 +225,23 @@ export const translations: Record<Language, TranslationStrings> = {
       { label: 'हाई ब्लड शुगर के लक्षण', prompt: 'उच्च रक्त शर्करा (हाई ब्लड शुगर) के मुख्य शुरुआती लक्षण क्या हैं?' },
       { label: 'लगातार खांसी', prompt: 'दो सप्ताह से अधिक समय से लगातार खांसी आ रही है, क्या करना चाहिए?' },
     ],
+    authSignInTitle: 'हेल्थ शील्ड में आपका स्वागत है',
+    authSignUpTitle: 'अपना खाता बनाएं',
+    authSubtitle: 'AI रोग जागरूकता, लक्षण मार्गदर्शन और निकटतम आपातकालीन देखभाल के लिए आपका स्वास्थ्य साथी',
+    authSignInTab: 'साइन इन',
+    authSignUpTab: 'नया खाता',
+    authNameLabel: 'पूरा नाम',
+    authNamePlaceholder: 'अपना पूरा नाम दर्ज करें',
+    authEmailLabel: 'ईमेल पता',
+    authEmailPlaceholder: 'you@example.com',
+    authPasswordLabel: 'पासवर्ड',
+    authPasswordPlaceholder: 'कम से कम 6 अक्षर',
+    authSignInBtn: 'साइन इन करें',
+    authSignUpBtn: 'खाता बनाएं',
+    authSigningIn: 'साइन इन हो रहा है...',
+    authCreatingAccount: 'खाता बनाया जा रहा है...',
+    authSignOut: 'साइन आउट',
+    authSecurityBadge: 'निजी और एन्क्रिप्टेड स्वास्थ्य पहुंच',
   },
 
   ta: {
@@ -258,6 +309,23 @@ export const translations: Record<Language, TranslationStrings> = {
       { label: 'உயர் இரத்த சர்க்கரை அறிகுறிகள்', prompt: 'சர்க்கரை அளவு அதிகமாக இருப்பதற்கான முக்கிய அறிகுறிகள் யாவை?' },
       { label: 'தொடர் இருமல்', prompt: 'இரண்டு வாரங்களுக்கு மேலாக தொடர் இருமல் இருந்தால் என்ன செய்ய வேண்டும்?' },
     ],
+    authSignInTitle: 'மீண்டும் வருக',
+    authSignUpTitle: 'புதிய கணக்கை உருவாக்கவும்',
+    authSubtitle: 'AI நோய் விழிப்புணர்வு, அறிகுறி வழிகாட்டுதல் மற்றும் அவசர மருத்துவ சேவைக்கான உங்கள் துணை',
+    authSignInTab: 'உள்நுழைக',
+    authSignUpTab: 'கணக்கு உருவாக்கு',
+    authNameLabel: 'முழு பெயர்',
+    authNamePlaceholder: 'உங்கள் முழு பெயரை உள்ளிடவும்',
+    authEmailLabel: 'மின்னஞ்சல் முகவரி',
+    authEmailPlaceholder: 'you@example.com',
+    authPasswordLabel: 'கடவுச்சொல்',
+    authPasswordPlaceholder: 'குறைந்தது 6 எழுத்துகள்',
+    authSignInBtn: 'உள்நுழைக',
+    authSignUpBtn: 'கணக்கு உருவாக்கு',
+    authSigningIn: 'உள்நுழைகிறது...',
+    authCreatingAccount: 'கணக்கு உருவாக்கப்படுகிறது...',
+    authSignOut: 'வெளியேறு',
+    authSecurityBadge: 'தனிப்பட்ட மற்றும் பாதுகாப்பான அணுகல்',
   },
 
   te: {
@@ -325,5 +393,22 @@ export const translations: Record<Language, TranslationStrings> = {
       { label: 'హై బ్లడ్ షుగర్ లక్షణాలు', prompt: 'రక్తంలో చక్కెర స్థాయి పెరిగినప్పుడు కనిపించే ముఖ్యమైన లక్షణాలు ఏమిటి?' },
       { label: 'నిరంతర దగ్గు', prompt: 'రెండు వారాలకు పైగా దగ్గు తగ్గకపోతే ఏమి చేయాలి?' },
     ],
+    authSignInTitle: 'తిరిగి స్వాగతం',
+    authSignUpTitle: 'మీ ఖాతాను సృష్టించండి',
+    authSubtitle: 'AI వ్యాధి అవగాహన, లక్షణాల మార్గదర్శకం మరియు సమీప అత్యవసర సేవలకు మీ ఆరోగ్య సహాయకుడు',
+    authSignInTab: 'సైన్ ఇన్',
+    authSignUpTab: 'ఖాతా సృష్టించు',
+    authNameLabel: 'పూర్తి పేరు',
+    authNamePlaceholder: 'మీ పూర్తి పేరు నమోదు చేయండి',
+    authEmailLabel: 'ఇమెయిల్ చిరునామా',
+    authEmailPlaceholder: 'you@example.com',
+    authPasswordLabel: 'పాస్‌వర్డ్',
+    authPasswordPlaceholder: 'కనీసం 6 అక్షరాలు',
+    authSignInBtn: 'సైన్ ఇన్',
+    authSignUpBtn: 'ఖాతా సృష్టించు',
+    authSigningIn: 'సైన్ ఇన్ అవుతోంది...',
+    authCreatingAccount: 'ఖాతా సృష్టించబడుతోంది...',
+    authSignOut: 'సైన్ అవుట్',
+    authSecurityBadge: 'ప్రైవేట్ & సురక్షిత ఆరోగ్య యాక్సెస్',
   },
 };

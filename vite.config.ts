@@ -1,5 +1,42 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { handleApiRequest } from './server/authCore.mjs';
+
+function authApiPlugin(): Plugin {
+  const attachMiddleware = (middlewares: {
+    use: (fn: (req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse, next: () => void) => void) => void;
+  }) => {
+    middlewares.use((req, res, next) => {
+      const url = req.url || '';
+      if (!url.startsWith('/api/auth') && !url.startsWith('/api/chat')) {
+        next();
+        return;
+      }
+
+      handleApiRequest(req, res)
+        .then((handled: boolean) => {
+          if (!handled) next();
+        })
+        .catch((err: unknown) => {
+          console.error('[AuthMiddleware] Unexpected error:', err);
+          if (!res.headersSent) {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ ok: false, error: 'Internal server error' }));
+          }
+        });
+    });
+  };
+
+  return {
+    name: 'health-shield-jwt-auth-api',
+    configureServer(server) {
+      attachMiddleware(server.middlewares);
+    },
+    configurePreviewServer(server) {
+      attachMiddleware(server.middlewares);
+    },
+  };
+}
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => {
@@ -19,7 +56,7 @@ export default defineConfig(({ mode }) => {
     'gemini-2.5-flash';
 
   return {
-    plugins: [react()],
+    plugins: [react(), authApiPlugin()],
     define: {
       'import.meta.env.VITE_GEMINI_API_KEY': JSON.stringify(apiKey),
       'import.meta.env.VITE_GEMINI_MODEL': JSON.stringify(model),

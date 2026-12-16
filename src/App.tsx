@@ -1,12 +1,16 @@
 import { useState } from 'react';
+import { Loader2, ShieldPlus } from 'lucide-react';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import ChatWindow from './components/ChatWindow';
 import DisclaimerBanner from './components/DisclaimerBanner';
 import HospitalModal from './components/HospitalModal';
+import AuthScreen from './components/AuthScreen';
+import { useAuth } from './hooks/useAuth';
 import { Language } from './types';
 
 export default function App() {
+  const { user, isAuthenticated, isLoading, logout } = useAuth();
   const [language, setLanguage] = useState<Language>('en');
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
@@ -17,12 +21,39 @@ export default function App() {
     setPendingPrompt(prompt);
   }
 
+  async function handleLogout() {
+    setPendingPrompt(null);
+    setActiveTopic(null);
+    setIsHospitalModalOpen(false);
+    await logout();
+  }
+
+  if (isLoading) {
+    return (
+      <div className="h-screen flex flex-col items-center justify-center bg-slate-50 gap-3 text-teal-800">
+        <div className="w-12 h-12 bg-teal-700 rounded-2xl flex items-center justify-center shadow-md">
+          <ShieldPlus size={24} className="text-white" />
+        </div>
+        <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
+          <Loader2 size={16} className="animate-spin text-teal-600" />
+          <span>Verifying session...</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated || !user) {
+    return <AuthScreen language={language} onLanguageChange={setLanguage} />;
+  }
+
   return (
-    <div className="h-screen flex flex-col bg-slate-50 overflow-hidden font-sans">
+    <div key={user.id} className="h-screen flex flex-col bg-slate-50 overflow-hidden font-sans">
       <Header
         language={language}
         onLanguageChange={setLanguage}
         onOpenHospitals={() => setIsHospitalModalOpen(true)}
+        user={user}
+        onLogout={handleLogout}
       />
       <DisclaimerBanner language={language} />
 

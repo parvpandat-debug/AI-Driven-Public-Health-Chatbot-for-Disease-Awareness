@@ -38,3 +38,19 @@ export interface Hospital {
   lon?: number;
   open24x7?: boolean;
 }
+
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+}
+
+export interface AuthResponse {
+  ok: boolean;
+  accessToken: string;
+  refreshToken: string;
+  expiresIn: number;
+  user: AuthUser;
+  error?: string;
+}

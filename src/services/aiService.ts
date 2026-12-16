@@ -1,6 +1,7 @@
 import { knowledgeBase } from '../data/knowledgeBase';
 import { KnowledgeEntry, Language } from '../types';
 import { translations } from '../i18n/translations';
+import { authorizedFetch, getAccessToken } from './authService';
 
 const PURE_GREETING_PATTERN =
   /^(hi|hello|hey|good morning|good afternoon|good evening|howdy|greetings|start|begin|what can you do\??|help|नमस्ते|வணக்கம்|నమస్కారం)[\s!.,?]*$/i;
@@ -21,6 +22,20 @@ export function isGeminiConfigured(): boolean {
     !apiKey.includes('PASTE_YOUR') &&
     !apiKey.includes('...')
   );
+}
+
+export async function fetchServerAIStatus(): Promise<boolean> {
+  if (isGeminiConfigured()) {
+    return true;
+  }
+  try {
+    const res = await fetch('/api/auth/health');
+    if (!res.ok) return false;
+    const data = (await res.json()) as { aiConfigured?: boolean };
+    return Boolean(data.aiConfigured);
+  } catch {
+    return false;
+  }
 }
 
 function scoreEntry(entry: KnowledgeEntry, query: string): number {
@@ -109,11 +124,6 @@ export async function fetchGeminiResponse(query: string, language: Language = 'e
     import.meta.env.VITE_XAI_API_KEY ||
     '';
 
-  if (!isGeminiConfigured()) {
-    console.info('[Gemini] No active API key found in .env; falling back to local knowledge base.');
-    return null;
-  }
-
   const configuredModel =
     import.meta.env.VITE_GEMINI_MODEL ||
     import.meta.env.VITE_XAI_MODEL ||
@@ -134,6 +144,41 @@ export async function fetchGeminiResponse(query: string, language: Language = 'e
     'If the user asks about a disease, symptom, or hospital, explain it in simple terms with clear sections and bullet points.',
     'Always include a brief disclaimer that this is general education, not a substitute for professional medical advice, and in emergencies they should contact 112 / 108 immediately.',
   ].join(' ');
+
+  if (getAccessToken()) {
+    try {
+      const protectedRes = await authorizedFetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query,
+          systemPrompt,
+          model: configuredModel,
+        }),
+      });
+
+      if (protectedRes.ok) {
+        const protectedData = (await protectedRes.json()) as {
+          ok?: boolean;
+          configured?: boolean;
+          response?: string;
+        };
+        if (protectedData.ok && protectedData.response) {
+          return `${protectedData.response}\n\n---\n*${translations[language].medicalDisclaimerText}*`;
+        }
+        if (protectedData.configured === false) {
+          return null;
+        }
+      }
+    } catch (err) {
+      console.warn('[Gemini] Protected /api/chat failed:', err);
+    }
+  }
+
+  if (!isGeminiConfigured()) {
+    console.info('[Gemini] No active API key found in .env; falling back to local knowledge base.');
+    return null;
+  }
 
   const isLocal = import.meta.env.DEV;
   const API_URL = isLocal

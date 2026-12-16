@@ -1,20 +1,32 @@
 import { useState, useRef, useEffect } from 'react';
-import { ShieldPlus, Activity, Sparkles, MapPin, Globe, ChevronDown, Check } from 'lucide-react';
-import { isGeminiConfigured } from '../services/aiService';
-import { Language } from '../types';
+import { ShieldPlus, Activity, Sparkles, MapPin, Globe, ChevronDown, Check, LogOut, User as UserIcon } from 'lucide-react';
+import { fetchServerAIStatus, isGeminiConfigured } from '../services/aiService';
+import { AuthUser, Language } from '../types';
 import { languages, translations } from '../i18n/translations';
 
 interface Props {
   language: Language;
   onLanguageChange: (lang: Language) => void;
   onOpenHospitals: () => void;
+  user: AuthUser;
+  onLogout: () => Promise<void> | void;
 }
 
-export default function Header({ language, onLanguageChange, onOpenHospitals }: Props) {
-  const isConnected = isGeminiConfigured();
+export default function Header({ language, onLanguageChange, onOpenHospitals, user, onLogout }: Props) {
+  const [isConnected, setIsConnected] = useState<boolean>(() => isGeminiConfigured());
   const t = translations[language];
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchServerAIStatus().then(configured => {
+      if (active) setIsConnected(configured);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const currentLang = languages.find(l => l.code === language) || languages[0];
 
@@ -124,6 +136,25 @@ export default function Header({ language, onLanguageChange, onOpenHospitals }: 
               isConnected ? 'bg-emerald-400 animate-pulse' : 'bg-teal-300/70'
             }`}
           />
+        </div>
+
+        {/* User Badge & Sign Out */}
+        <div className="flex items-center gap-2 pl-1 border-l border-white/15">
+          <div
+            className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-xs text-teal-50"
+            title={`${user.name} (${user.email})`}
+          >
+            <UserIcon size={12} className="text-emerald-200" />
+            <span className="max-w-[110px] truncate font-medium">{user.name}</span>
+          </div>
+          <button
+            onClick={() => void onLogout()}
+            title={t.authSignOut}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-rose-500/30 text-teal-50 hover:text-white border border-white/20 text-xs font-medium transition-all"
+          >
+            <LogOut size={13} />
+            <span className="hidden sm:inline">{t.authSignOut}</span>
+          </button>
         </div>
       </div>
     </header>
