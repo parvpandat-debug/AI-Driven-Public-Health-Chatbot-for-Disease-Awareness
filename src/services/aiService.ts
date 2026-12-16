@@ -124,10 +124,11 @@ export async function fetchGeminiResponse(query: string, language: Language = 'e
     import.meta.env.VITE_XAI_API_KEY ||
     '';
 
-  const configuredModel =
+  const explicitClientModel =
     import.meta.env.VITE_GEMINI_MODEL ||
     import.meta.env.VITE_XAI_MODEL ||
-    'gemini-2.5-flash';
+    '';
+  const configuredModel = explicitClientModel || 'gemini-2.5-flash';
 
   const languageInstructions: Record<Language, string> = {
     en: 'Respond in clear, accessible English.',
@@ -153,7 +154,7 @@ export async function fetchGeminiResponse(query: string, language: Language = 'e
         body: JSON.stringify({
           query,
           systemPrompt,
-          model: configuredModel,
+          ...(explicitClientModel ? { model: explicitClientModel } : {}),
         }),
       });
 
@@ -162,13 +163,19 @@ export async function fetchGeminiResponse(query: string, language: Language = 'e
           ok?: boolean;
           configured?: boolean;
           response?: string;
+          error?: string;
         };
         if (protectedData.ok && protectedData.response) {
           return `${protectedData.response}\n\n---\n*${translations[language].medicalDisclaimerText}*`;
         }
+        if (protectedData.error) {
+          console.warn('[Gemini] /api/chat returned error:', protectedData.error);
+        }
         if (protectedData.configured === false) {
           return null;
         }
+      } else {
+        console.warn('[Gemini] /api/chat HTTP status:', protectedRes.status);
       }
     } catch (err) {
       console.warn('[Gemini] Protected /api/chat failed:', err);

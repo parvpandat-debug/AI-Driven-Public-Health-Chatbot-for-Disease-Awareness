@@ -450,12 +450,13 @@ function readJsonBody(req) {
 
 function getGeminiConfig() {
   loadDotEnv(true);
-  const apiKey =
+  const rawKey =
     process.env.GEMINI_API_KEY ||
     process.env.VITE_GEMINI_API_KEY ||
     process.env.XAI_API_KEY ||
     process.env.VITE_XAI_API_KEY ||
     '';
+  const apiKey = rawKey.trim().replace(/^"(.*)"$/, '$1').replace(/^'(.*)'$/, '$1').trim();
   const configured = Boolean(
     apiKey &&
       apiKey !== 'YOUR_GEMINI_API_KEY' &&
@@ -463,12 +464,13 @@ function getGeminiConfig() {
       !apiKey.includes('PASTE_YOUR') &&
       !apiKey.includes('...')
   );
-  const model =
-    process.env.VITE_GEMINI_MODEL ||
+  const rawModel =
     process.env.GEMINI_MODEL ||
-    process.env.VITE_XAI_MODEL ||
+    process.env.VITE_GEMINI_MODEL ||
     process.env.XAI_MODEL ||
+    process.env.VITE_XAI_MODEL ||
     'gemini-2.5-flash';
+  const model = rawModel.trim().replace(/^"(.*)"$/, '$1').replace(/^'(.*)'$/, '$1').trim() || 'gemini-2.5-flash';
   return { apiKey, configured, model };
 }
 
@@ -691,7 +693,7 @@ async function handleProtectedChat(req, res) {
   }
 
   const modelsToTry = [requestedModel];
-  for (const fallbackModel of ['gemini-2.5-flash', 'gemini-2.0-flash']) {
+  for (const fallbackModel of ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite']) {
     if (!modelsToTry.includes(fallbackModel)) {
       modelsToTry.push(fallbackModel);
     }
@@ -701,26 +703,32 @@ async function handleProtectedChat(req, res) {
 
   for (const model of modelsToTry) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 12000);
+    const timeout = setTimeout(() => controller.abort(), 8500);
     try {
-      const response = await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${apiKey}`,
-          'x-goog-api-key': apiKey,
-        },
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: query },
-          ],
-          temperature: 0.2,
-          max_tokens: 1000,
-        }),
-        signal: controller.signal,
-      });
+      const generationConfig = {
+        temperature: 0.2,
+        maxOutputTokens: 1000,
+      };
+      if (model.includes('2.5')) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
+
+      const response = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
+          body: JSON.stringify({
+            ...(systemPrompt ? { systemInstruction: { parts: [{ text: systemPrompt }] } } : {}),
+            contents: [{ role: 'user', parts: [{ text: query }] }],
+            generationConfig,
+          }),
+          signal: controller.signal,
+        }
+      );
 
       clearTimeout(timeout);
 
@@ -733,7 +741,10 @@ async function handleProtectedChat(req, res) {
         lastError = errMessage;
         console.warn(`[Gemini] Model ${model} failed (${response.status}):`, errMessage);
 
-        if ((response.status === 503 || response.status === 404) && model !== modelsToTry[modelsToTry.length - 1]) {
+        if (
+          (response.status === 404 || response.status === 429 || response.status === 503 || response.status === 400) &&
+          model !== modelsToTry[modelsToTry.length - 1]
+        ) {
           continue;
         }
         sendJson(res, 200, { ok: false, configured: true, status: response.status, error: errMessage });
@@ -741,20 +752,22 @@ async function handleProtectedChat(req, res) {
       }
 
       const data = await response.json();
-      const messageContent = data?.choices?.[0]?.message?.content;
-      const text = Array.isArray(messageContent)
-        ? messageContent.map(part => (typeof part === 'string' ? part : part?.text || '')).join('').trim()
-        : typeof messageContent === 'string'
-          ? messageContent.trim()
-          : '';
+      const parts = data?.candidates?.[0]?.content?.parts;
+      const text = Array.isArray(parts)
+        ? parts.map(part => (typeof part?.text === 'string' ? part.text : '')).join('').trim()
+        : '';
 
-      sendJson(res, 200, {
-        ok: Boolean(text && text.length > 20),
-        configured: true,
-        model,
-        response: text,
-      });
-      return;
+      if (text && text.length > 20) {
+        sendJson(res, 200, {
+          ok: true,
+          configured: true,
+          model,
+          response: text,
+        });
+        return;
+      }
+
+      lastError = 'Empty response from Gemini';
     } catch (err) {
       clearTimeout(timeout);
       lastError = err instanceof Error ? err.message : 'Network error';
@@ -762,7 +775,7 @@ async function handleProtectedChat(req, res) {
     }
   }
 
-  sendJson(res, 200, { ok: false, configured: true, reason: 'network_error', error: lastError });
+  sendJson(res, 200, { ok: false, configured: true, reason: 'upstream_error', error: lastError });
 }
 
 async function handleNearbyHospitals(req, res) {
